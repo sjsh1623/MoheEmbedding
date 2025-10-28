@@ -13,7 +13,7 @@ Mac M1 Pro 환경에서 Kakao의 **kanana-nano-2.1b-embedding** 모델을 사용
 
 ## 시스템 요구사항
 
-- Python 3.13+ (Python 3.14는 일부 패키지 호환성 문제로 권장하지 않음)
+- Python 3.9+ (Python 3.9, 3.10, 3.11, 3.12, 3.13 지원)
 - Mac M1 Pro (권장: 16GB+ RAM)
 - 약 5-6GB 디스크 공간 (모델 및 의존성 포함)
 
@@ -22,8 +22,8 @@ Mac M1 Pro 환경에서 Kakao의 **kanana-nano-2.1b-embedding** 모델을 사용
 ### 1. 가상환경 생성
 
 ```bash
-# Python 3.13으로 가상환경 생성
-python3.13 -m venv venv
+# Python 3.9 이상으로 가상환경 생성
+python3 -m venv venv
 
 # 가상환경 활성화
 source venv/bin/activate  # Mac/Linux
@@ -45,13 +45,22 @@ pip install -r requirements.txt
 
 ## 실행 방법
 
-### 기본 실행
+**중요: 반드시 가상환경을 먼저 활성화해야 합니다!**
 
 ```bash
-uvicorn main:app --host 0.0.0.0 --port 8000
+# 1. 가상환경 활성화
+source venv/bin/activate
+
+# 2. 서버 실행 (아래 두 방법 중 하나 선택)
 ```
 
-### 또는 Python으로 직접 실행
+### 방법 1: uvicorn으로 실행
+
+```bash
+uvicorn main:app --host 0.0.0.0 --port 6000
+```
+
+### 방법 2: Python으로 직접 실행
 
 ```bash
 python main.py
@@ -62,9 +71,9 @@ python main.py
 ```
 INFO:     Started server process [12345]
 INFO:     Waiting for application startup.
-✅ Kanana Embedding Server is running on port 8000
+✅ Kanana Embedding Server is running on port 6000
 INFO:     Application startup complete.
-INFO:     Uvicorn running on http://0.0.0.0:8000
+INFO:     Uvicorn running on http://0.0.0.0:6000
 ```
 
 ## API 사용법
@@ -74,7 +83,7 @@ INFO:     Uvicorn running on http://0.0.0.0:8000
 서버가 정상적으로 실행 중인지 확인합니다.
 
 ```bash
-curl http://localhost:8000/
+curl http://localhost:6000/
 ```
 
 **응답:**
@@ -91,7 +100,7 @@ curl http://localhost:8000/
 
 **요청:**
 ```bash
-curl -X POST http://localhost:8000/embed \
+curl -X POST http://localhost:6000/embed \
   -H "Content-Type: application/json" \
   -d '["아늑한 카페", "분위기 좋은 음악"]'
 ```
@@ -113,7 +122,7 @@ curl -X POST http://localhost:8000/embed \
 모델 로드 상태를 포함한 서버 상태를 확인합니다.
 
 ```bash
-curl http://localhost:8000/health
+curl http://localhost:6000/health
 ```
 
 **응답:**
@@ -138,7 +147,7 @@ import numpy as np
 texts = ["아늑한 카페", "분위기 좋은 음악", "맛있는 음식"]
 
 response = requests.post(
-    "http://localhost:8000/embed",
+    "http://localhost:6000/embed",
     json=texts
 )
 
@@ -158,7 +167,7 @@ import requests
 def get_embeddings(texts):
     """텍스트 리스트의 임베딩을 가져옵니다."""
     response = requests.post(
-        "http://localhost:8000/embed",
+        "http://localhost:6000/embed",
         json=texts
     )
     return np.array(response.json()["embeddings"])
@@ -282,10 +291,10 @@ MoheEmbedding/
 
 ### Python 버전 문제
 
-Python 3.14를 사용 중이라면 pyarrow 빌드 오류가 발생할 수 있습니다. Python 3.13을 사용하세요:
+Python 3.9 이상을 사용하세요. Python 3.14는 일부 패키지 호환성 문제가 있을 수 있습니다:
 
 ```bash
-python3.13 -m venv venv
+python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
 ```
@@ -298,10 +307,21 @@ pip install -r requirements.txt
 
 ### 포트 충돌
 
-8000번 포트가 이미 사용 중인 경우:
+6000번 포트가 이미 사용 중인 경우 다른 포트를 사용할 수 있습니다:
 
 ```bash
+# 다른 포트로 실행 (예: 8001)
 uvicorn main:app --host 0.0.0.0 --port 8001
+```
+
+또는 사용 중인 포트를 확인하고 종료:
+
+```bash
+# 포트를 사용 중인 프로세스 확인
+lsof -i :6000
+
+# 프로세스 종료 (PID는 위 명령에서 확인)
+kill -9 <PID>
 ```
 
 ## 라이선스

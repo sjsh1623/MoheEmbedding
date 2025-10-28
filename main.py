@@ -1,8 +1,10 @@
+#!/usr/bin/env python3
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from transformers import AutoModel
 from typing import List, Optional
 from pydantic import BaseModel
+from contextlib import asynccontextmanager
 import logging
 import sys
 import torch.nn.functional as F
@@ -14,18 +16,6 @@ logging.basicConfig(
     handlers=[logging.StreamHandler(sys.stdout)]
 )
 logger = logging.getLogger(__name__)
-
-# FastAPI 앱 생성
-app = FastAPI(title="Kanana Embedding Server")
-
-# CORS 설정
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
 
 # 전역 모델 변수 (lazy initialization)
 model: Optional[AutoModel] = None
@@ -49,10 +39,26 @@ def load_model():
             raise
     return model
 
-@app.on_event("startup")
-async def startup_event():
-    """서버 시작 시 실행"""
-    logger.info("✅ Kanana Embedding Server is running on port 8000")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """서버 시작 및 종료 시 실행"""
+    # Startup
+    logger.info("✅ Kanana Embedding Server is running on port 6000")
+    yield
+    # Shutdown (필요시 정리 코드 추가)
+    logger.info("Shutting down...")
+
+# FastAPI 앱 생성
+app = FastAPI(title="Kanana Embedding Server", lifespan=lifespan)
+
+# CORS 설정
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 @app.get("/")
 async def root():
@@ -113,4 +119,4 @@ async def health():
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    uvicorn.run(app, host="0.0.0.0", port=6000)
